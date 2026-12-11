@@ -1,0 +1,1 @@
+import{gf as e}from"./index-C8scLqC8.js";var t=e(),n=({children:e})=>(0,t.jsx)(`span`,{className:`sr-only`,children:e});export{n as t};

@@ -1,0 +1,24 @@
+{
+  "name": "softwave",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Softwave e-commerce — Medusa 2.x full-stack (server + storefront)",
+  "scripts": {
+    "dev": "concurrently -n server,storefront -c blue,magenta \"npm run dev:server\" \"npm run dev:storefront\"",
+    "dev:server": "npm run dev --workspace server",
+    "dev:storefront": "npm run dev --workspace storefront",
+    "build": "npm run build --workspaces --if-present",
+    "start": "npm run start --workspace server"
+  },
+  "dependencies": {
+    "concurrently": "^9.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0",
+    "typescript": "^5.5.0"
+  },
+  "workspaces": [
+    "server",
+    "storefront"
+  ]
+}

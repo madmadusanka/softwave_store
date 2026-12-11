@@ -1,0 +1,1 @@
+import{ni as e}from"./index-C8scLqC8.js";var t=e(`product`,`*categories,*shipping_profile,-variants`);export{t};
