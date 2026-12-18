@@ -1,0 +1,1 @@
+import{t as e}from"./chunk-ONXHKLSZ-BeW9hNTX.js";import"./chunk-F6ZOHZVB-DRjr89Ea.js";import"./chunk-6L3CXQQF-DklA_0Dt.js";import{gf as t,x as n}from"./index-C8scLqC8.js";var r=t(),i=()=>(0,r.jsx)(n,{children:(0,r.jsx)(e,{})});export{i as Component};

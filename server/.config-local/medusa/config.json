@@ -1,0 +1,9 @@
+{
+	"cli": {
+		"packageManager": "pnpm"
+	},
+	"telemetry": {
+		"enabled": true,
+		"machine_id": "ecfe89d3-cd1e-4c93-ad4f-740ce2c95858"
+	}
+}

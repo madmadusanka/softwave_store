@@ -1,0 +1,1 @@
+export{l as Component}from"./index-C8scLqC8.js";

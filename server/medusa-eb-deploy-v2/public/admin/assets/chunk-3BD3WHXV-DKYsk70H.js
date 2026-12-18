@@ -1,0 +1,1 @@
+import{rl as e}from"./index-C8scLqC8.js";e(`sales_channel_status`,(e,t,n)=>({color:e?`grey`:`green`,label:n(e?`general.disabled`:`general.enabled`)}));

@@ -51,7 +51,7 @@ const POST = async (req, res) => {
     const standard_total_lkr = items.reduce((sum, item) => sum + (item.is_custom_quote ? 0 : item.line_total_lkr), 0);
     const has_custom_items = items.some((i) => i.is_custom_quote);
     const responsible_brand = items.find((i) => i.responsible_brand)?.responsible_brand || "Softwave Print";
-    const whatsappNumber = (process.env.WHATSAPP_NUMBER || "94771234567").replace(/[^\d]/g, "");
+    const whatsappNumber = (process.env.WHATSAPP_NUMBER || "94777389522").replace(/[^\d]/g, "");
     const prefilled_message = [
         `Hi Softwave! I'd like to continue my order.`,
         `Order Reference: ${reference}`,
