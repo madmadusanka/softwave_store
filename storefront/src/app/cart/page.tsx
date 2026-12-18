@@ -3,11 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useCart } from "../../lib/cart-context"
-import {
-  WhatsAppOrderRecord,
-  createWhatsAppOrder,
-  formatLkr,
-} from "../../lib/api"
+import { formatLkr } from "../../lib/api"
+
+const WHATSAPP_NUMBER = "94777389522"
 
 export default function CartPage() {
   const {
@@ -20,50 +18,33 @@ export default function CartPage() {
 
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState("")
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState("")
-  const [createdOrder, setCreatedOrder] = useState<WhatsAppOrderRecord | null>(
-    null
-  )
-
-  const handleContinueOnWhatsApp = async () => {
+  const handleContinueOnWhatsApp = () => {
     if (!items.length) return
-    setSubmitting(true)
-    setError("")
-    try {
-      const payload = {
-        customer_name: customerName.trim() || undefined,
-        customer_phone: customerPhone.trim() || undefined,
-        items: items.map((i) => ({
-          product_id: i.product_id,
-          product_title: i.product_title,
-          handle: i.handle,
-          variant_id: i.variant_id,
-          variant_title: i.variant_title,
-          quantity: i.quantity,
-          min_quantity: i.min_quantity,
-          unit_price_lkr: i.unit_price_lkr,
-          line_total_lkr: i.is_custom_quote ? 0 : i.unit_price_lkr * i.quantity,
-          is_custom_quote: i.is_custom_quote,
-          responsible_brand: i.responsible_brand,
-          options: i.options,
-          personalisation_text: i.personalisation_text,
-          artwork_status: i.artwork_status,
-          artwork_notes: i.artwork_notes,
-        })),
-      }
-
-      const { order } = await createWhatsAppOrder(payload)
-      setCreatedOrder(order)
-      clearCart()
-    } catch (err: any) {
-      setError(
-        err?.message ||
-          "Could not save cart to Medusa backend. Make sure the server is running on port 9000."
-      )
-    } finally {
-      setSubmitting(false)
-    }
+    const lines = items.map((item, index) => {
+      const options = Object.entries(item.options || {}).filter(([, value]) => value)
+      return [
+        `${index + 1}. ${item.product_title}`,
+        `   Quantity: ${item.quantity}`,
+        ...options.map(([key, value]) => `   ${key}: ${value}`),
+        item.is_custom_quote
+          ? "   Price: Please quote"
+          : `   Estimated: ${formatLkr(item.unit_price_lkr * item.quantity)}`,
+        item.personalisation_text ? `   Personalisation: ${item.personalisation_text}` : "",
+        `   Artwork: ${item.artwork_status === "has_artwork" ? "Ready artwork" : "Design support needed"}`,
+        item.artwork_notes ? `   Artwork notes: ${item.artwork_notes}` : "",
+      ].filter(Boolean).join("\n")
+    })
+    const message = [
+      "Hi Softwave, I'd like to order:",
+      "",
+      ...lines,
+      "",
+      `Estimated subtotal: ${formatLkr(standardSubtotalLkr)}${hasCustomItems ? " (custom items need a quote)" : ""}`,
+      customerName.trim() ? `Name: ${customerName.trim()}` : "",
+      customerPhone.trim() ? `Contact number: ${customerPhone.trim()}` : "",
+      "Please confirm the final price and delivery options.",
+    ].filter(Boolean).join("\n")
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer")
   }
 
   return (
@@ -73,55 +54,7 @@ export default function CartPage() {
         Edit selections or add more items before continuing to WhatsApp checkout.
       </p>
 
-      {createdOrder && (
-        <div className="wa-panel" style={{ marginTop: 20 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-            <div>
-              <span className="badge badge-wa">Cart Saved</span>
-              <h2 style={{ margin: "8px 0 4px" }}>
-                Order Reference: <span style={{ fontFamily: "monospace" }}>{createdOrder.reference}</span>
-              </h2>
-              <p className="muted" style={{ margin: 0 }}>
-                Send the prefilled message on WhatsApp. Our bot already has your exact products,
-                quantities, and options — it will only ask for missing checkout details.
-              </p>
-            </div>
-          </div>
-
-          <pre
-            style={{
-              background: "#07150d",
-              border: "1px solid #1d5c36",
-              borderRadius: 10,
-              padding: 14,
-              fontSize: 13,
-              whiteSpace: "pre-wrap",
-              margin: "16px 0",
-            }}
-          >
-            {createdOrder.prefilled_message}
-          </pre>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-            <a
-              href={createdOrder.whatsapp_link}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-wa"
-            >
-              Open WhatsApp (wa.me) &rarr;
-            </a>
-            <Link
-              href={`/whatsapp-bot?ref=${encodeURIComponent(createdOrder.reference)}`}
-              className="btn btn-primary"
-            >
-              Test in WhatsApp Bot Simulator &rarr;
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {!createdOrder && items.length === 0 && (
+      {items.length === 0 && (
         <div className="panel" style={{ marginTop: 24, textAlign: "center", padding: 40 }}>
           <p className="muted" style={{ marginBottom: 16 }}>
             Your cart is currently empty.
@@ -134,13 +67,8 @@ export default function CartPage() {
 
       {items.length > 0 && (
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1.4fr 1fr",
-            gap: 24,
-            marginTop: 24,
-            alignItems: "start",
-          }}
+          className="cart-layout"
+          style={{ marginTop: 24 }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {items.map((item) => (
@@ -269,20 +197,14 @@ export default function CartPage() {
               />
             </div>
 
-            {error && (
-              <div className="notice" style={{ borderColor: "var(--danger)", marginBottom: 12 }}>
-                {error}
-              </div>
-            )}
-
             <button
               type="button"
               onClick={handleContinueOnWhatsApp}
-              disabled={submitting}
+              disabled={!items.length}
               className="btn btn-wa btn-block"
               style={{ padding: "13px 18px", fontSize: 15 }}
             >
-              {submitting ? "Saving Order..." : "Continue on WhatsApp"}
+              Continue on WhatsApp
             </button>
           </div>
         </div>

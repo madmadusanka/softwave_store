@@ -63,28 +63,32 @@ export default function HomePage() {
 
   return (
     <div className="container" style={{ paddingBottom: 60 }}>
-      <section style={{ padding: "36px 0 12px" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
-          <div>
-            <span className="badge badge-wa" style={{ marginBottom: 10 }}>
-              Medusa + WhatsApp Checkout
-            </span>
-            <h1 style={{ fontSize: 36, margin: "4px 0 8px", lineHeight: 1.15 }}>
-              Softwave Print &amp; Custom Shop
-            </h1>
-            <p className="muted" style={{ maxWidth: 640, margin: 0, fontSize: 15 }}>
-              Configure business cards, marketing materials, books, packaging, signage,
-              and personalised gifts in LKR — then continue straight to WhatsApp with your
-              saved order reference.
-            </p>
+      <section className="shop-hero">
+        <div className="shop-hero-copy">
+          <span className="badge badge-store" style={{ marginBottom: 10 }}>PRINTED IN COLOMBO · DELIVERED ISLANDWIDE</span>
+          <h1>Print without<br /><span>the pause.</span></h1>
+          <p>Business cards, packaging, signage and more, made by Softwave. Choose your print options, see LKR pricing where available, and send your selection straight to our team on WhatsApp.</p>
+          <div className="shop-hero-actions">
+            <a href="#catalog" className="btn btn-primary">Explore print products <span aria-hidden="true">↓</span></a>
+            <Link href="/products/premium-business-cards" className="btn">Start with business cards</Link>
           </div>
-
-          <Link href="/products/premium-business-cards" className="btn btn-sm">
-            Quick Start: 500 Matte Business Cards &rarr;
-          </Link>
+          <div className="shop-promises"><span>✓ Clear product options</span><span>✓ Pricing shown in LKR</span><span>✓ Talk to our print team</span></div>
+        </div>
+        <div className="hero-art" aria-hidden="true">
+          <div className="hero-sheet sheet-back">YOUR BRAND<br /><b>OUT THERE.</b></div>
+          <div className="hero-sheet sheet-front"><span>SOFTWAVE / PRINT</span><b>Ideas<br />in print.</b><i>COLOMBO · SRI LANKA</i></div>
+          <div className="hero-seal">PRINT<br />WITH<br />PURPOSE</div>
         </div>
       </section>
 
+      <section className="service-strip" aria-label="Shop benefits">
+        <div><b>01</b><span><strong>Made for your brand</strong><small>Choose the size, finish and details</small></span></div>
+        <div><b>02</b><span><strong>Know what it costs</strong><small>See available prices before you enquire</small></span></div>
+        <div><b>03</b><span><strong>Personal help when you need it</strong><small>Confirm artwork, delivery and final price</small></span></div>
+      </section>
+
+      <section id="catalog" className="catalog-section">
+      <div className="catalog-heading"><div><span className="eyebrow">THE SOFTWAVE CATALOG</span><h2>Find the right print for the job.</h2></div><p className="muted">Browse by product or search for exactly what you need.</p></div>
       <div className="filters-bar">
         <input
           type="search"
@@ -131,11 +135,11 @@ export default function HomePage() {
 
       {error && (
         <div className="notice" style={{ marginBottom: 20 }}>
-          <strong>Backend connection note:</strong> {error}
+          <strong>The product catalog is temporarily unavailable.</strong>
           <div className="muted" style={{ marginTop: 6 }}>
-            Start PostgreSQL and Medusa server (<code>cd server &amp;&amp; npm run dev</code>) and run{" "}
-            <code>npm run seed</code> to load the Softwave catalog.
+            Please try again shortly, or message our team and tell us what you need printed.
           </div>
+          <a className="btn btn-sm" style={{ marginTop: 12 }} href="https://wa.me/94777389522?text=Hi%20Softwave%2C%20I%27d%20like%20help%20with%20a%20print%20order.">Message Softwave on WhatsApp</a>
         </div>
       )}
 
@@ -150,6 +154,7 @@ export default function HomePage() {
           <ProductCard key={p.id} product={p} />
         ))}
       </div>
+      </section>
     </div>
   )
 }

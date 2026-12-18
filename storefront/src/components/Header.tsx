@@ -25,7 +25,6 @@ export default function Header() {
 
         <nav className="nav-links">
           <Link href="/">Browse</Link>
-          <Link href="/whatsapp-bot">WhatsApp Bot</Link>
           <Link href="/cart" className="cart-btn">
             Cart <span className="count">{totalItemsCount}</span>
           </Link>
