@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import {
@@ -13,13 +13,76 @@ import {
   getVariantPriceLkr,
   isCustomQuoteProduct,
 } from "../../../lib/api"
-import { useCart } from "../../../lib/cart-context"
+import { useCart, type UploadedArtworkFile } from "../../../lib/cart-context"
+import { useUserMode } from "../../../lib/user-mode-context"
+import {
+  BUDGET_LABELS,
+  EXPERTISE_LABELS,
+  QUALITY_LABELS,
+  evaluateProductForUserMode,
+  formatUserModeSummary,
+  type EvaluatedOptionGroup,
+} from "../../../lib/user-mode-rules"
+
+function OptionGroupChips({
+  group,
+  selectedValue,
+  onSelect,
+  showBeginnerHints,
+}: {
+  group: EvaluatedOptionGroup
+  selectedValue: string
+  onSelect: (val: string) => void
+  showBeginnerHints: boolean
+}) {
+  const activeItem = group.values.find((v) => v.value === selectedValue)
+  return (
+    <div className="option-group">
+      <span className="option-label">{group.title}</span>
+      <div className="chip-row">
+        {group.values.map((val) => {
+          const isSelected = selectedValue === val.value
+          return (
+            <button
+              key={val.value}
+              type="button"
+              disabled={!val.enabled}
+              title={val.reason || val.tooltip}
+              className={`chip ${isSelected ? "active" : ""} ${
+                !val.enabled ? "locked" : ""
+              }`}
+              onClick={() => {
+                if (val.enabled) onSelect(val.value)
+              }}
+            >
+              {val.value}
+              {!val.enabled && (
+                <span className="chip-lock-tag" aria-hidden="true">
+                  &#128274;
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {group.fallbackApplied && (
+        <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
+          Closest available option enabled for your current mode.
+        </div>
+      )}
+      {showBeginnerHints && activeItem?.tooltip && (
+        <div className="beginner-tip">{activeItem.tooltip}</div>
+      )}
+    </div>
+  )
+}
 
 function ProductConfiguratorContent() {
   const params = useParams<{ id: string }>()
   const searchParams = useSearchParams()
   const router = useRouter()
   const { items, addItem, updateItem } = useCart()
+  const { mode, openModal } = useUserMode()
 
   const editLineId = searchParams.get("edit")
   const editingItem = useMemo(
@@ -42,9 +105,18 @@ function ProductConfiguratorContent() {
     "has_artwork" | "needs_design_support"
   >("has_artwork")
   const [artworkNotes, setArtworkNotes] = useState("")
+  const [artworkFiles, setArtworkFiles] = useState<UploadedArtworkFile[]>([])
+  const [referenceFiles, setReferenceFiles] = useState<UploadedArtworkFile[]>([])
+  const [uploadingFiles, setUploadingFiles] = useState(false)
+  const [uploadError, setUploadError] = useState("")
+
+  const [forceShowAll, setForceShowAll] = useState(false)
+  const [showAdvancedSpecs, setShowAdvancedSpecs] = useState(false)
+  const userTouchedArtwork = useRef(false)
 
   useEffect(() => {
     setLoading(true)
+    userTouchedArtwork.current = false
     fetchProductByHandleOrId(params.id)
       .then((p) => {
         if (!p) {
@@ -74,23 +146,93 @@ function ProductConfiguratorContent() {
           setPersonalisationText(editingItem.personalisation_text || "")
           setArtworkStatus(editingItem.artwork_status)
           setArtworkNotes(editingItem.artwork_notes || "")
+          setArtworkFiles(editingItem.artwork_files || [])
+          setReferenceFiles(editingItem.reference_files || [])
+          userTouchedArtwork.current = true
         } else {
+          const evalInit = evaluateProductForUserMode(p, mode)
           const defaults: Record<string, string> = {}
           p.options?.forEach((opt) => {
-            if (opt.values?.[0]?.value) {
+            const rec = evalInit.variantOptions[opt.title]?.recommendedValue
+            if (rec) {
+              defaults[opt.title] = rec
+            } else if (opt.values?.[0]?.value) {
               defaults[opt.title] = opt.values[0].value
             }
           })
           setSelectedOptions(defaults)
-          setSize(p.metadata?.sizes?.[0] || "")
-          setMaterial(p.metadata?.materials?.[0] || "")
-          setColour(p.metadata?.colours?.[0] || "")
-          setQuantity(tiers.includes(500) ? 500 : tiers[0] || minQ)
+          setSize(evalInit.sizes?.recommendedValue || p.metadata?.sizes?.[0] || "")
+          setMaterial(
+            evalInit.materials?.recommendedValue || p.metadata?.materials?.[0] || ""
+          )
+          setColour(
+            evalInit.colours?.recommendedValue || p.metadata?.colours?.[0] || ""
+          )
+          const allowedTiers = evalInit.allowedQuantityTiers
+          setQuantity(
+            allowedTiers.includes(500) ? 500 : allowedTiers[0] || tiers[0] || minQ
+          )
+          setArtworkStatus(evalInit.defaultArtworkStatus)
         }
       })
       .catch((err) => setError(err?.message || "Failed to load product"))
       .finally(() => setLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, editingItem])
+
+  const modeEval = useMemo(() => {
+    if (!product) return null
+    return evaluateProductForUserMode(product, mode, {
+      forceShowAll,
+      preservedOptions: editingItem?.options,
+    })
+  }, [product, mode, forceShowAll, editingItem])
+
+  // Keep selections valid whenever User Level Mode changes dynamically
+  useEffect(() => {
+    if (!product || !modeEval) return
+
+    setSelectedOptions((prev) => {
+      let changed = false
+      const next = { ...prev }
+      for (const opt of product.options || []) {
+        const group = modeEval.variantOptions[opt.title]
+        if (!group) continue
+        const current = next[opt.title]
+        const currentItem = group.values.find((v) => v.value === current)
+        if (!currentItem || !currentItem.enabled) {
+          next[opt.title] = group.recommendedValue
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+
+    if (modeEval.sizes) {
+      const curr = modeEval.sizes.values.find((v) => v.value === size)
+      if (!curr || !curr.enabled) {
+        setSize(modeEval.sizes.recommendedValue)
+      }
+    }
+
+    if (modeEval.materials) {
+      const curr = modeEval.materials.values.find((v) => v.value === material)
+      if (!curr || !curr.enabled) {
+        setMaterial(modeEval.materials.recommendedValue)
+      }
+    }
+
+    if (modeEval.colours) {
+      const curr = modeEval.colours.values.find((v) => v.value === colour)
+      if (!curr || !curr.enabled) {
+        setColour(modeEval.colours.recommendedValue)
+      }
+    }
+
+    if (!userTouchedArtwork.current) {
+      setArtworkStatus(modeEval.defaultArtworkStatus)
+    }
+  }, [product, modeEval, size, material, colour])
 
   const matchedVariant: ProductVariant | undefined = useMemo(() => {
     if (!product?.variants?.length) return undefined
@@ -117,7 +259,7 @@ function ProductConfiguratorContent() {
     )
   }
 
-  if (error || !product) {
+  if (error || !product || !modeEval) {
     return (
       <div className="container" style={{ padding: "40px 20px" }}>
         <div className="notice">{error || "Product not found."}</div>
@@ -133,16 +275,61 @@ function ProductConfiguratorContent() {
   const available = product.metadata?.available !== false
   const unitPrice = getVariantPriceLkr(matchedVariant)
   const lineTotal = unitPrice * Math.max(quantity, minQuantity)
-  const tiers = product.metadata?.quantity_tiers || [minQuantity]
+  const tiers = modeEval.allowedQuantityTiers
   const images = product.images?.length
     ? product.images.map((i) => i.url)
     : activeImage
     ? [activeImage]
     : []
 
+  const hasCollapsedSpecs =
+    !forceShowAll &&
+    ((modeEval.sizes && modeEval.properties.size.collapsed) ||
+      (modeEval.materials && modeEval.properties.material.collapsed) ||
+      (modeEval.colours && modeEval.properties.colour.collapsed))
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  const handleFileUpload = async (
+    fileList: FileList | null,
+    target: "artwork" | "reference"
+  ) => {
+    if (!fileList || fileList.length === 0) return
+    setUploadError("")
+    setUploadingFiles(true)
+    try {
+      const formData = new FormData()
+      Array.from(fileList).forEach((file) => formData.append("files", file))
+      const res = await fetch("/api/artwork-upload", {
+        method: "POST",
+        body: formData,
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.message || "File upload failed.")
+      }
+      const newFiles: UploadedArtworkFile[] = data.files || []
+      if (target === "artwork") {
+        setArtworkFiles((prev) => [...prev, ...newFiles])
+      } else {
+        setReferenceFiles((prev) => [...prev, ...newFiles])
+      }
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Could not upload file(s)."
+      )
+    } finally {
+      setUploadingFiles(false)
+    }
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!available) return
+    if (!available || uploadingFiles) return
     const safeQty = Math.max(minQuantity, Number(quantity) || minQuantity)
 
     const mergedOptions: Record<string, string> = {
@@ -168,6 +355,14 @@ function ProductConfiguratorContent() {
       personalisation_text: personalisationText.trim() || undefined,
       artwork_status: artworkStatus,
       artwork_notes: artworkNotes.trim() || undefined,
+      artwork_files:
+        artworkStatus === "has_artwork" && artworkFiles.length
+          ? artworkFiles
+          : undefined,
+      reference_files:
+        artworkStatus === "needs_design_support" && referenceFiles.length
+          ? referenceFiles
+          : undefined,
     }
 
     if (editingItem) {
@@ -249,15 +444,65 @@ function ProductConfiguratorContent() {
             </p>
           )}
 
+          {/* User Level Mode Bar */}
+          <div className="mode-pdp-bar">
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--brand)" }}>
+                User Level Mode: {formatUserModeSummary(mode)}
+              </div>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {mode.enabled && !forceShowAll
+                  ? `${BUDGET_LABELS[mode.budget].label} budget · ${
+                      EXPERTISE_LABELS[mode.expertise].label
+                    } expertise · ${QUALITY_LABELS[mode.quality].label} quality`
+                  : forceShowAll
+                  ? "Temporarily showing all options for this product."
+                  : "Showing all product options and specifications."}
+              </div>
+            </div>
+            <div className="mode-pdp-bar-actions">
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={openModal}
+              >
+                Change Mode
+              </button>
+              {mode.enabled &&
+                (modeEval.restrictedCount > 0 ||
+                  modeEval.collapsedAdvancedCount > 0 ||
+                  forceShowAll) && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setForceShowAll((v) => !v)}
+                  >
+                    {forceShowAll ? "Use Tailored View" : "Show All Options"}
+                  </button>
+                )}
+            </div>
+          </div>
+
           <div
             className="panel"
-            style={{ margin: "18px 0", display: "flex", justifyContent: "space-between", alignItems: "center" }}
+            style={{
+              margin: "16px 0 18px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
           >
             <div>
               <div className="muted">
                 {customQuote ? "Pricing Mode" : "Estimated Item Total"}
               </div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: customQuote ? "#fbbf24" : "var(--brand-2)" }}>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 800,
+                  color: customQuote ? "#fbbf24" : "var(--brand-2)",
+                }}
+              >
                 {customQuote ? "Quote required" : formatLkr(lineTotal)}
               </div>
             </div>
@@ -270,85 +515,112 @@ function ProductConfiguratorContent() {
           </div>
 
           {/* Medusa Variant Options (Print Sides, Finish, Binding, etc.) */}
-          {(product.options || []).map((opt) => (
-            <div key={opt.id} className="option-group">
-              <span className="option-label">{opt.title}</span>
-              <div className="chip-row">
-                {(opt.values || []).map((val) => (
-                  <button
-                    key={val.id}
-                    type="button"
-                    className={`chip ${
-                      selectedOptions[opt.title] === val.value ? "active" : ""
-                    }`}
-                    onClick={() =>
-                      setSelectedOptions((prev) => ({
-                        ...prev,
-                        [opt.title]: val.value,
-                      }))
-                    }
-                  >
-                    {val.value}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          {(product.options || []).map((opt) => {
+            const group = modeEval.variantOptions[opt.title]
+            if (!group) return null
+            return (
+              <OptionGroupChips
+                key={opt.id}
+                group={group}
+                selectedValue={selectedOptions[opt.title] || ""}
+                showBeginnerHints={modeEval.showBeginnerHints}
+                onSelect={(val) =>
+                  setSelectedOptions((prev) => ({
+                    ...prev,
+                    [opt.title]: val,
+                  }))
+                }
+              />
+            )
+          })}
 
-          {/* Size / Material / Colour from product metadata */}
-          {product.metadata?.sizes?.length ? (
-            <div className="option-group">
-              <span className="option-label">Size</span>
-              <div className="chip-row">
-                {product.metadata.sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`chip ${size === s ? "active" : ""}`}
-                    onClick={() => setSize(s)}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          {/* Size / Material / Colour — Visible directly for Intermediate/Pro */}
+          {modeEval.sizes && (!modeEval.properties.size.collapsed || forceShowAll) && (
+            <OptionGroupChips
+              group={modeEval.sizes}
+              selectedValue={size}
+              showBeginnerHints={modeEval.showBeginnerHints}
+              onSelect={setSize}
+            />
+          )}
 
-          {product.metadata?.materials?.length ? (
-            <div className="option-group">
-              <span className="option-label">Material</span>
-              <div className="chip-row">
-                {product.metadata.materials.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={`chip ${material === m ? "active" : ""}`}
-                    onClick={() => setMaterial(m)}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          {modeEval.materials &&
+            (!modeEval.properties.material.collapsed || forceShowAll) && (
+              <OptionGroupChips
+                group={modeEval.materials}
+                selectedValue={material}
+                showBeginnerHints={modeEval.showBeginnerHints}
+                onSelect={setMaterial}
+              />
+            )}
 
-          {product.metadata?.colours?.length ? (
-            <div className="option-group">
-              <span className="option-label">Colour</span>
-              <div className="chip-row">
-                {product.metadata.colours.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`chip ${colour === c ? "active" : ""}`}
-                    onClick={() => setColour(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
+          {modeEval.colours &&
+            (!modeEval.properties.colour.collapsed || forceShowAll) && (
+              <OptionGroupChips
+                group={modeEval.colours}
+                selectedValue={colour}
+                showBeginnerHints={modeEval.showBeginnerHints}
+                onSelect={setColour}
+              />
+            )}
+
+          {/* Collapsed Technical Specs Summary for Beginner Mode */}
+          {hasCollapsedSpecs && (
+            <div className="advanced-specs-box">
+              <div className="advanced-specs-header">
+                <div>
+                  <strong style={{ fontSize: 13 }}>
+                    Print Specs Auto-Selected for {EXPERTISE_LABELS[mode.expertise].label} Mode
+                  </strong>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                    {[
+                      size ? `Size: ${size}` : null,
+                      material ? `Material: ${material}` : null,
+                      colour ? `Colour: ${colour}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setShowAdvancedSpecs((v) => !v)}
+                >
+                  {showAdvancedSpecs ? "Hide specs" : "Customize specs"}
+                </button>
               </div>
+
+              {showAdvancedSpecs && (
+                <div style={{ marginTop: 14 }}>
+                  {modeEval.sizes && modeEval.properties.size.collapsed && (
+                    <OptionGroupChips
+                      group={modeEval.sizes}
+                      selectedValue={size}
+                      showBeginnerHints={modeEval.showBeginnerHints}
+                      onSelect={setSize}
+                    />
+                  )}
+                  {modeEval.materials && modeEval.properties.material.collapsed && (
+                    <OptionGroupChips
+                      group={modeEval.materials}
+                      selectedValue={material}
+                      showBeginnerHints={modeEval.showBeginnerHints}
+                      onSelect={setMaterial}
+                    />
+                  )}
+                  {modeEval.colours && modeEval.properties.colour.collapsed && (
+                    <OptionGroupChips
+                      group={modeEval.colours}
+                      selectedValue={colour}
+                      showBeginnerHints={modeEval.showBeginnerHints}
+                      onSelect={setColour}
+                    />
+                  )}
+                </div>
+              )}
             </div>
-          ) : null}
+          )}
 
           {/* Quantity */}
           <div className="option-group">
@@ -367,35 +639,49 @@ function ProductConfiguratorContent() {
                 </button>
               ))}
             </div>
-            <input
-              type="number"
-              className="input"
-              min={minQuantity}
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-            />
+            {(modeEval.properties.custom_quantity.visible ||
+              showAdvancedSpecs ||
+              forceShowAll) && (
+              <input
+                type="number"
+                className="input"
+                min={minQuantity}
+                value={quantity}
+                onChange={(e) => setQuantity(Number(e.target.value))}
+              />
+            )}
           </div>
 
           {/* Personalisation Text */}
-          <div className="form-field">
-            <label>Personalisation Text (Optional — name, tagline, engraving)</label>
-            <input
-              type="text"
-              className="input"
-              placeholder="e.g. Dilan Perera — Creative Director"
-              value={personalisationText}
-              onChange={(e) => setPersonalisationText(e.target.value)}
-            />
-          </div>
+          {product.metadata?.allow_personalisation !== false && (
+            <div className="form-field">
+              <label>
+                Personalisation Text (Optional — name, tagline, engraving)
+              </label>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g. Dilan Perera — Creative Director"
+                value={personalisationText}
+                onChange={(e) => setPersonalisationText(e.target.value)}
+              />
+            </div>
+          )}
 
           {/* Artwork vs Design Support */}
           <div className="option-group">
             <span className="option-label">Artwork &amp; Design Support</span>
-            <div className="chip-row" style={{ marginBottom: 8 }}>
+            <div className="chip-row" style={{ marginBottom: 12 }}>
               <button
                 type="button"
-                className={`chip ${artworkStatus === "has_artwork" ? "active" : ""}`}
-                onClick={() => setArtworkStatus("has_artwork")}
+                className={`chip ${
+                  artworkStatus === "has_artwork" ? "active" : ""
+                }`}
+                onClick={() => {
+                  userTouchedArtwork.current = true
+                  setUploadError("")
+                  setArtworkStatus("has_artwork")
+                }}
               >
                 I have print-ready artwork
               </button>
@@ -404,32 +690,171 @@ function ProductConfiguratorContent() {
                 className={`chip ${
                   artworkStatus === "needs_design_support" ? "active" : ""
                 }`}
-                onClick={() => setArtworkStatus("needs_design_support")}
+                onClick={() => {
+                  userTouchedArtwork.current = true
+                  setUploadError("")
+                  setArtworkStatus("needs_design_support")
+                }}
               >
                 I need design support
               </button>
             </div>
-            <input
-              type="text"
-              className="input"
-              placeholder={
-                artworkStatus === "has_artwork"
-                  ? "Optional: note your file name or share on WhatsApp next"
-                  : "Briefly describe what you'd like our design team to create"
-              }
-              value={artworkNotes}
-              onChange={(e) => setArtworkNotes(e.target.value)}
-            />
+
+            {artworkStatus === "has_artwork" ? (
+              <div className="artwork-panel">
+                <label className="upload-dropzone">
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.ai,.eps,.psd,.png,.jpg,.jpeg,.webp,.svg,.zip,.cdr"
+                    disabled={uploadingFiles}
+                    onChange={(e) => {
+                      handleFileUpload(e.target.files, "artwork")
+                      e.target.value = ""
+                    }}
+                  />
+                  <strong>
+                    {uploadingFiles
+                      ? "Uploading print-ready artwork..."
+                      : "Upload Print-Ready Artwork"}
+                  </strong>
+                  <span className="muted">
+                    PDF, AI, EPS, PSD, PNG, JPG, SVG, CDR, or ZIP (max 25 MB per file)
+                  </span>
+                </label>
+
+                {artworkFiles.length > 0 && (
+                  <div className="uploaded-file-list">
+                    {artworkFiles.map((file, idx) => (
+                      <div key={`${file.url}-${idx}`} className="uploaded-file-chip">
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="uploaded-file-name"
+                        >
+                          {file.name} ({formatFileSize(file.size)})
+                        </a>
+                        <button
+                          type="button"
+                          className="uploaded-file-remove"
+                          aria-label={`Remove ${file.name}`}
+                          onClick={() =>
+                            setArtworkFiles((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="form-field" style={{ marginTop: 10, marginBottom: 0 }}>
+                  <label>Artwork Notes (Optional)</label>
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder={
+                      mode.expertise === "pro"
+                        ? "Optional: note bleed (3mm), Pantone/CMYK profile, or dieline ref"
+                        : "Optional: add any print notes or share files on WhatsApp next"
+                    }
+                    value={artworkNotes}
+                    onChange={(e) => setArtworkNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="artwork-panel">
+                <div className="form-field" style={{ marginBottom: 12 }}>
+                  <label>Describe What You Want Designed</label>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    placeholder="Describe your layout, colours, text/contact details, logo style, or any ideas for our design team..."
+                    value={artworkNotes}
+                    onChange={(e) => setArtworkNotes(e.target.value)}
+                  />
+                </div>
+
+                <label className="upload-dropzone">
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.ai,.eps,.psd,.png,.jpg,.jpeg,.webp,.svg,.zip,.cdr"
+                    disabled={uploadingFiles}
+                    onChange={(e) => {
+                      handleFileUpload(e.target.files, "reference")
+                      e.target.value = ""
+                    }}
+                  />
+                  <strong>
+                    {uploadingFiles
+                      ? "Uploading example artwork..."
+                      : "Upload Example / Reference Artworks (Optional)"}
+                  </strong>
+                  <span className="muted">
+                    Share sample designs, logos, or inspiration files (PDF, PNG, JPG, AI, etc.)
+                  </span>
+                </label>
+
+                {referenceFiles.length > 0 && (
+                  <div className="uploaded-file-list">
+                    {referenceFiles.map((file, idx) => (
+                      <div key={`${file.url}-${idx}`} className="uploaded-file-chip">
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="uploaded-file-name"
+                        >
+                          {file.name} ({formatFileSize(file.size)})
+                        </a>
+                        <button
+                          type="button"
+                          className="uploaded-file-remove"
+                          aria-label={`Remove ${file.name}`}
+                          onClick={() =>
+                            setReferenceFiles((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {modeEval.showBeginnerHints && (
+                  <div className="beginner-tip" style={{ marginTop: 10 }}>
+                    Recommended for Beginner mode — our Colombo design team will prepare a print-ready proof on WhatsApp before printing.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {uploadError && (
+              <div className="promo-error" style={{ marginTop: 8 }}>
+                {uploadError}
+              </div>
+            )}
           </div>
 
           <button
             type="submit"
-            disabled={!available}
+            disabled={!available || uploadingFiles}
             className="btn btn-primary btn-block"
             style={{ marginTop: 12, padding: "14px 20px", fontSize: 16 }}
           >
             {!available
               ? "Currently Unavailable"
+              : uploadingFiles
+              ? "Uploading Artwork..."
               : editingItem
               ? "Update Cart Selections"
               : "Add to Cart"}
@@ -442,7 +867,13 @@ function ProductConfiguratorContent() {
 
 export default function ProductConfiguratorPage() {
   return (
-    <Suspense fallback={<div className="container" style={{ padding: 40 }}>Loading product...</div>}>
+    <Suspense
+      fallback={
+        <div className="container" style={{ padding: 40 }}>
+          Loading product...
+        </div>
+      }
+    >
       <ProductConfiguratorContent />
     </Suspense>
   )

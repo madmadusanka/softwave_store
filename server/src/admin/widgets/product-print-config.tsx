@@ -29,11 +29,25 @@ const ProductPrintConfigWidget = ({ data }: ProductWidgetProps) => {
       ? meta.quantity_tiers.join(", ")
       : String(meta.quantity_tiers ?? "")
   )
+  const propRules = meta.user_mode_rules?.properties || {}
+  const [sizeMinExpertise, setSizeMinExpertise] = useState<string>(
+    propRules.size?.min_expertise ?? "intermediate"
+  )
+  const [materialMinExpertise, setMaterialMinExpertise] = useState<string>(
+    propRules.material?.min_expertise ?? "intermediate"
+  )
+  const [colourMinExpertise, setColourMinExpertise] = useState<string>(
+    propRules.colour?.min_expertise ?? "intermediate"
+  )
+  const [customQtyMinExpertise, setCustomQtyMinExpertise] = useState<string>(
+    propRules.custom_quantity?.min_expertise ?? "intermediate"
+  )
   const [saving, setSaving] = useState(false)
   const [savedMsg, setSavedMsg] = useState("")
 
   useEffect(() => {
     const m = data.metadata || {}
+    const pr = m.user_mode_rules?.properties || {}
     setMinQuantity(String(m.min_quantity ?? 1))
     setIsCustomQuote(Boolean(m.is_custom_quote))
     setResponsibleBrand(String(m.responsible_brand ?? "Softwave Print"))
@@ -43,6 +57,10 @@ const ProductPrintConfigWidget = ({ data }: ProductWidgetProps) => {
         ? m.quantity_tiers.join(", ")
         : String(m.quantity_tiers ?? "")
     )
+    setSizeMinExpertise(pr.size?.min_expertise ?? "intermediate")
+    setMaterialMinExpertise(pr.material?.min_expertise ?? "intermediate")
+    setColourMinExpertise(pr.colour?.min_expertise ?? "intermediate")
+    setCustomQtyMinExpertise(pr.custom_quantity?.min_expertise ?? "intermediate")
   }, [data.id, data.metadata])
 
   const handleSave = async () => {
@@ -66,6 +84,16 @@ const ProductPrintConfigWidget = ({ data }: ProductWidgetProps) => {
             responsible_brand: responsibleBrand,
             available,
             quantity_tiers: tiers.length ? tiers : undefined,
+            user_mode_rules: {
+              ...(data.metadata?.user_mode_rules || {}),
+              properties: {
+                ...(data.metadata?.user_mode_rules?.properties || {}),
+                size: { min_expertise: sizeMinExpertise },
+                material: { min_expertise: materialMinExpertise },
+                colour: { min_expertise: colourMinExpertise },
+                custom_quantity: { min_expertise: customQtyMinExpertise },
+              },
+            },
           },
         }),
       })
@@ -156,6 +184,35 @@ const ProductPrintConfigWidget = ({ data }: ProductWidgetProps) => {
           />
           Available for customer ordering
         </label>
+
+        <div className="md:col-span-2 mt-2 border-t border-ui-border-base pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-ui-fg-subtle mb-3">
+            User Level Mode — Minimum Expertise to Show Property Directly
+          </h3>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              { label: "Size", value: sizeMinExpertise, setter: setSizeMinExpertise },
+              { label: "Material", value: materialMinExpertise, setter: setMaterialMinExpertise },
+              { label: "Colour", value: colourMinExpertise, setter: setColourMinExpertise },
+              { label: "Custom Qty", value: customQtyMinExpertise, setter: setCustomQtyMinExpertise },
+            ].map((field) => (
+              <div key={field.label}>
+                <label className="mb-1 block text-xs font-medium text-ui-fg-subtle">
+                  {field.label}
+                </label>
+                <select
+                  value={field.value}
+                  onChange={(e) => field.setter(e.target.value)}
+                  className="w-full rounded-md border border-ui-border-base bg-ui-bg-field px-2.5 py-1.5 text-xs text-ui-fg-base"
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="pro">Print Pro</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="mt-4 flex items-center gap-3">

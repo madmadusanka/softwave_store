@@ -54,6 +54,34 @@ export interface StoreCategory {
   description?: string
 }
 
+export type BudgetLevel = "economy" | "balanced" | "flexible"
+export type ExpertiseLevel = "beginner" | "intermediate" | "pro"
+export type QualityLevel = "standard" | "premium" | "luxury"
+export type UserModePreset =
+  | "quick_affordable"
+  | "business_standard"
+  | "print_pro"
+  | "custom"
+
+export interface UserModeProfile {
+  budget: BudgetLevel
+  expertise: ExpertiseLevel
+  quality: QualityLevel
+  preset: UserModePreset
+  enabled: boolean
+}
+
+export interface PropertyRule {
+  min_expertise?: ExpertiseLevel
+  min_budget?: BudgetLevel
+  min_quality?: QualityLevel
+}
+
+export interface ProductUserModeRules {
+  properties?: Record<string, PropertyRule>
+  option_values?: Record<string, PropertyRule>
+}
+
 export interface ProductMetadata {
   min_quantity?: number
   quantity_tiers?: number[]
@@ -64,6 +92,7 @@ export interface ProductMetadata {
   materials?: string[]
   colours?: string[]
   allow_personalisation?: boolean
+  user_mode_rules?: ProductUserModeRules
 }
 
 export interface Product {
@@ -229,6 +258,86 @@ export async function sendBotMessage(payload: {
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
     throw new Error(err.message || `Bot error (${res.status})`)
+  }
+  return res.json()
+}
+
+export interface ActivePromotion {
+  id: string
+  code: string
+  is_automatic: boolean
+  type: string
+  application_method_type: "percentage" | "fixed" | null
+  value: number | null
+  currency_code: string
+  target_type: string | null
+  campaign_name: string | null
+  ends_at: string | null
+}
+
+export interface AppliedPromotion {
+  id: string
+  code: string
+  is_automatic: boolean
+  type: string
+  application_method_type: "percentage" | "fixed" | null
+  value: number | null
+  currency_code: string
+  discount_amount_lkr: number
+}
+
+export interface PromotionPreviewResponse {
+  subtotal_lkr: number
+  discount_total_lkr: number
+  final_total_lkr: number
+  applied_promotions: AppliedPromotion[]
+  item_discounts: Array<{
+    line_id: string
+    code: string
+    amount_lkr: number
+  }>
+  rejected_codes: Array<{
+    code: string
+    reason: string
+  }>
+}
+
+export async function fetchActivePromotions(): Promise<{
+  promotions: ActivePromotion[]
+}> {
+  const res = await fetch(`${BASE_URL}/store/promotions/active`, {
+    headers: storeHeaders(),
+    cache: "no-store",
+  })
+  if (!res.ok) {
+    return { promotions: [] }
+  }
+  return res.json()
+}
+
+export async function previewPromotions(payload: {
+  items: Array<{
+    line_id: string
+    product_id: string
+    variant_id?: string
+    quantity: number
+    unit_price_lkr: number
+    is_custom_quote: boolean
+  }>
+  promo_codes: string[]
+}): Promise<PromotionPreviewResponse> {
+  const res = await fetch(`${BASE_URL}/store/promotions/preview`, {
+    method: "POST",
+    headers: storeHeaders(),
+    body: JSON.stringify({
+      items: payload.items,
+      promo_codes: payload.promo_codes,
+      currency_code: "lkr",
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || `Failed to validate promotion (${res.status})`)
   }
   return res.json()
 }
