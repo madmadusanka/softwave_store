@@ -1,15 +1,37 @@
 import "../styles/globals.css"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { CartProvider } from "../lib/cart-context"
 import { UserModeProvider } from "../lib/user-mode-context"
 import Header from "../components/Header"
 import WelcomeModal from "../components/WelcomeModal"
 import UserModeModal from "../components/UserModeModal"
+import PwaInstallBanner from "../components/PwaInstallBanner"
+
+export const viewport: Viewport = {
+  themeColor: "#0d3472",
+  width: "device-width",
+  initialScale: 1,
+}
 
 export const metadata: Metadata = {
   title: "Softwave Printing & Packaging — Online Shop",
   description:
     "Official online shop for Softwave Printing & Packaging (Pvt) Ltd, Colombo 05. Configure business cards, brochures, books, packaging, signage & gifts in LKR and complete checkout on WhatsApp.",
+  applicationName: "Softwave Shop",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Softwave Shop",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 }
 
 export default function RootLayout({
@@ -26,15 +48,8 @@ export default function RootLayout({
             <WelcomeModal />
             <UserModeModal />
             <main>{children}</main>
-            <footer
-              style={{
-                borderTop: "1px solid var(--line)",
-                padding: "28px 20px",
-                marginTop: 40,
-                color: "var(--muted)",
-                fontSize: 13,
-              }}
-            >
+            <PwaInstallBanner />
+            <footer className="site-footer">
               <div
                 className="container"
                 style={{

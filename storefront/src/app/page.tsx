@@ -104,6 +104,14 @@ export default function HomePage() {
     })
   }, [products, selectedCategory, priceFilter, search, modeMatchOnly, mode])
 
+  const featuredProductHref = useMemo(() => {
+    const businessCard = products.find((p) =>
+      `${p.handle} ${p.title}`.toLowerCase().includes("card")
+    )
+    const first = businessCard || products[0]
+    return first ? `/products/${first.handle || first.id}` : "#catalog"
+  }, [products])
+
   return (
     <div className="container" style={{ paddingBottom: 60 }}>
       <section className="shop-hero">
@@ -113,7 +121,7 @@ export default function HomePage() {
           <p>Business cards, packaging, signage and more, made by Softwave. Choose your print options, see LKR pricing where available, and send your selection straight to our team on WhatsApp.</p>
           <div className="shop-hero-actions">
             <a href="#catalog" className="btn btn-primary">Explore print products <span aria-hidden="true">↓</span></a>
-            <Link href="/products/premium-business-cards" className="btn">Start with business cards</Link>
+            <Link href={featuredProductHref} className="btn">Start with business cards</Link>
           </div>
           <div className="shop-promises"><span>✓ Clear product options</span><span>✓ Pricing shown in LKR</span><span>✓ Talk to our print team</span></div>
         </div>
@@ -150,7 +158,21 @@ export default function HomePage() {
                       onClick={() => handleCopyCode(promo.code)}
                       title="Click to copy promo code"
                     >
-                      {copiedCode === promo.code ? "Copied!" : promo.code}
+                      <span>{copiedCode === promo.code ? "Copied!" : promo.code}</span>
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
                     </button>
                   </>
                 )}
@@ -184,7 +206,7 @@ export default function HomePage() {
               {modeMatchOnly ? "Showing Mode Matches" : "Filter: Matches My Mode"}
             </button>
           )}
-          <button type="button" className="btn btn-sm" onClick={openModal}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={openModal}>
             Configure Mode
           </button>
         </div>

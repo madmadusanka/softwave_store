@@ -79,10 +79,16 @@ export default function UserModeModal() {
           </div>
           <button
             type="button"
-            className={`pill ${mode.enabled ? "active" : ""}`}
+            role="switch"
+            aria-label="Enable User Level Mode"
+            aria-checked={mode.enabled}
+            className="mode-switch"
             onClick={() => setEnabled(!mode.enabled)}
           >
-            {mode.enabled ? "Active" : "Off (Show All)"}
+            <span>{mode.enabled ? "On" : "Off"}</span>
+            <span className="mode-switch-track" aria-hidden="true">
+              <span className="mode-switch-thumb" />
+            </span>
           </button>
         </div>
 

@@ -174,7 +174,7 @@ export default function CartPage() {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                     <strong>{item.product_title}</strong>
-                    <strong style={{ color: item.is_custom_quote ? "#fbbf24" : "var(--brand-2)" }}>
+                    <strong className={item.is_custom_quote ? "price-quote" : "price-lkr"}>
                       {item.is_custom_quote
                         ? "Quote required"
                         : formatLkr(item.unit_price_lkr * item.quantity)}
@@ -278,7 +278,7 @@ export default function CartPage() {
 
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
               <span className="muted">Custom / Quote Items</span>
-              <strong style={{ color: hasCustomItems ? "#fbbf24" : "var(--muted)" }}>
+              <strong className={hasCustomItems ? "price-quote" : "muted"}>
                 {hasCustomItems ? "Quote required" : "None"}
               </strong>
             </div>

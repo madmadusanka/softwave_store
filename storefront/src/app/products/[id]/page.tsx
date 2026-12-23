@@ -57,9 +57,19 @@ function OptionGroupChips({
             >
               {val.value}
               {!val.enabled && (
-                <span className="chip-lock-tag" aria-hidden="true">
-                  &#128274;
-                </span>
+                <svg
+                  className="chip-lock-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
               )}
             </button>
           )
@@ -382,7 +392,7 @@ function ProductConfiguratorContent() {
       </div>
 
       <form onSubmit={handleSubmit} className="pdp">
-        <div>
+        <div className="pdp-media-col">
           <div className="media">
             {activeImage ? (
               <img src={activeImage} alt={product.title} />
@@ -497,11 +507,8 @@ function ProductConfiguratorContent() {
                 {customQuote ? "Pricing Mode" : "Estimated Item Total"}
               </div>
               <div
-                style={{
-                  fontSize: 24,
-                  fontWeight: 800,
-                  color: customQuote ? "#fbbf24" : "var(--brand-2)",
-                }}
+                className={customQuote ? "price-quote" : "price-lkr"}
+                style={{ fontSize: 24, fontWeight: 800 }}
               >
                 {customQuote ? "Quote required" : formatLkr(lineTotal)}
               </div>
@@ -627,18 +634,23 @@ function ProductConfiguratorContent() {
             <span className="option-label">
               Quantity (Minimum: {minQuantity})
             </span>
-            <div className="chip-row" style={{ marginBottom: 8 }}>
-              {tiers.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={`chip ${quantity === t ? "active" : ""}`}
-                  onClick={() => setQuantity(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            {(tiers.length > 1 ||
+              (!modeEval.properties.custom_quantity.visible &&
+                !showAdvancedSpecs &&
+                !forceShowAll)) && (
+              <div className="chip-row" style={{ marginBottom: 8 }}>
+                {tiers.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`chip ${quantity === t ? "active" : ""}`}
+                    onClick={() => setQuantity(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
             {(modeEval.properties.custom_quantity.visible ||
               showAdvancedSpecs ||
               forceShowAll) && (
