@@ -3,28 +3,48 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import {
+  ActivePromotion,
   Product,
   StoreCategory,
+  fetchActivePromotions,
   fetchCategories,
   fetchProducts,
+  formatLkr,
   isCustomQuoteProduct,
 } from "../lib/api"
 import ProductCard from "../components/ProductCard"
+import { useUserMode } from "../lib/user-mode-context"
+import {
+  BUDGET_LABELS,
+  EXPERTISE_LABELS,
+  QUALITY_LABELS,
+  evaluateProductCatalogMatch,
+  formatUserModeSummary,
+} from "../lib/user-mode-rules"
 
 export default function HomePage() {
+  const { mode, openModal } = useUserMode()
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<StoreCategory[]>([])
+  const [activePromotions, setActivePromotions] = useState<ActivePromotion[]>([])
+  const [copiedCode, setCopiedCode] = useState<string>("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [priceFilter, setPriceFilter] = useState<"all" | "standard" | "quote">("all")
+  const [modeMatchOnly, setModeMatchOnly] = useState(false)
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
   useEffect(() => {
-    Promise.all([fetchProducts(), fetchCategories()])
-      .then(([pRes, cRes]) => {
+    Promise.all([
+      fetchProducts(),
+      fetchCategories(),
+      fetchActivePromotions().catch(() => ({ promotions: [] })),
+    ])
+      .then(([pRes, cRes, promoRes]) => {
         setProducts(pRes.products || [])
         setCategories(cRes.product_categories || [])
+        setActivePromotions(promoRes.promotions || [])
       })
       .catch((err) => {
         setError(
@@ -34,6 +54,24 @@ export default function HomePage() {
       })
       .finally(() => setLoading(false))
   }, [])
+
+  const formatPromoOffer = (promo: ActivePromotion): string => {
+    if (promo.value === null) return "Special Offer"
+    if (promo.application_method_type === "percentage") {
+      return `${promo.value}% OFF`
+    }
+    if (promo.application_method_type === "fixed") {
+      return `${formatLkr(promo.value)} OFF`
+    }
+    return "Special Offer"
+  }
+
+  const handleCopyCode = (code: string) => {
+    if (!code) return
+    navigator.clipboard?.writeText(code).catch(() => {})
+    setCopiedCode(code)
+    setTimeout(() => setCopiedCode(""), 2000)
+  }
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -48,6 +86,11 @@ export default function HomePage() {
       if (priceFilter === "standard" && custom) return false
       if (priceFilter === "quote" && !custom) return false
 
+      if (modeMatchOnly && mode.enabled) {
+        const match = evaluateProductCatalogMatch(p, mode)
+        if (!match.matches) return false
+      }
+
       if (search.trim()) {
         const q = search.trim().toLowerCase()
         const hay = [p.title, p.subtitle, p.description, p.metadata?.responsible_brand]
@@ -59,7 +102,15 @@ export default function HomePage() {
 
       return true
     })
-  }, [products, selectedCategory, priceFilter, search])
+  }, [products, selectedCategory, priceFilter, search, modeMatchOnly, mode])
+
+  const featuredProductHref = useMemo(() => {
+    const businessCard = products.find((p) =>
+      `${p.handle} ${p.title}`.toLowerCase().includes("card")
+    )
+    const first = businessCard || products[0]
+    return first ? `/products/${first.handle || first.id}` : "#catalog"
+  }, [products])
 
   return (
     <div className="container" style={{ paddingBottom: 60 }}>
@@ -70,7 +121,7 @@ export default function HomePage() {
           <p>Business cards, packaging, signage and more, made by Softwave. Choose your print options, see LKR pricing where available, and send your selection straight to our team on WhatsApp.</p>
           <div className="shop-hero-actions">
             <a href="#catalog" className="btn btn-primary">Explore print products <span aria-hidden="true">↓</span></a>
-            <Link href="/products/premium-business-cards" className="btn">Start with business cards</Link>
+            <Link href={featuredProductHref} className="btn">Start with business cards</Link>
           </div>
           <div className="shop-promises"><span>✓ Clear product options</span><span>✓ Pricing shown in LKR</span><span>✓ Talk to our print team</span></div>
         </div>
@@ -87,8 +138,80 @@ export default function HomePage() {
         <div><b>03</b><span><strong>Personal help when you need it</strong><small>Confirm artwork, delivery and final price</small></span></div>
       </section>
 
+      {activePromotions.length > 0 && (
+        <section className="promo-banner" aria-label="Active promotions">
+          <div className="promo-banner-label">
+            <span className="badge badge-store">ACTIVE OFFERS</span>
+          </div>
+          <div className="promo-banner-items">
+            {activePromotions.map((promo) => (
+              <div key={promo.id} className="promo-banner-chip">
+                <strong>{formatPromoOffer(promo)}</strong>
+                {promo.is_automatic ? (
+                  <span className="muted">Applied automatically in cart</span>
+                ) : (
+                  <>
+                    <span className="muted">Use code</span>
+                    <button
+                      type="button"
+                      className="promo-code-btn"
+                      onClick={() => handleCopyCode(promo.code)}
+                      title="Click to copy promo code"
+                    >
+                      <span>{copiedCode === promo.code ? "Copied!" : promo.code}</span>
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section id="catalog" className="catalog-section">
       <div className="catalog-heading"><div><span className="eyebrow">THE SOFTWAVE CATALOG</span><h2>Find the right print for the job.</h2></div><p className="muted">Browse by product or search for exactly what you need.</p></div>
+
+      <div className="mode-home-bar">
+        <div>
+          <strong style={{ fontSize: 14 }}>
+            User Level Mode: {formatUserModeSummary(mode)}
+          </strong>
+          <div className="muted" style={{ fontSize: 12 }}>
+            {mode.enabled
+              ? `${BUDGET_LABELS[mode.budget].label} budget · ${EXPERTISE_LABELS[mode.expertise].label} expertise · ${QUALITY_LABELS[mode.quality].label} quality — product page options adapt automatically.`
+              : "Mode is off — all product options and specifications are enabled."}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {mode.enabled && (
+            <button
+              type="button"
+              className={`pill ${modeMatchOnly ? "active" : ""}`}
+              onClick={() => setModeMatchOnly((v) => !v)}
+            >
+              {modeMatchOnly ? "Showing Mode Matches" : "Filter: Matches My Mode"}
+            </button>
+          )}
+          <button type="button" className="btn btn-primary btn-sm" onClick={openModal}>
+            Configure Mode
+          </button>
+        </div>
+      </div>
+
       <div className="filters-bar">
         <input
           type="search"

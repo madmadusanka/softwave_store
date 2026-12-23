@@ -9,14 +9,18 @@ import {
   getVariantPriceLkr,
   isCustomQuoteProduct,
 } from "../lib/api"
+import { useUserMode } from "../lib/user-mode-context"
+import { evaluateProductCatalogMatch } from "../lib/user-mode-rules"
 
 export default function ProductCard({ product }: { product: Product }) {
+  const { mode } = useUserMode()
   const img = firstImage(product)
   const customQuote = isCustomQuoteProduct(product)
   const minQty = getMinQuantity(product)
   const unitPrice = getVariantPriceLkr(product.variants?.[0])
   const categoryName = product.categories?.[0]?.name || "Print & Custom"
   const available = product.metadata?.available !== false
+  const modeMatch = evaluateProductCatalogMatch(product, mode)
 
   return (
     <div className="card">
@@ -34,6 +38,15 @@ export default function ProductCard({ product }: { product: Product }) {
             <span className="badge badge-quote">Quote required</span>
           ) : (
             <span className="badge badge-lkr">LKR Pricing</span>
+          )}
+          {mode.enabled && modeMatch.label && (
+            <span
+              className={`badge ${
+                modeMatch.tone === "match" ? "badge-mode-match" : ""
+              }`}
+            >
+              {modeMatch.label}
+            </span>
           )}
         </div>
 

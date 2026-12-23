@@ -193,6 +193,19 @@ export default async function seedSoftwaveData({ container }: { container: any }
         materials: ["350gsm Art Card", "400gsm Textured Card"],
         colours: ["Full Colour CMYK", "Black & White"],
         allow_personalisation: true,
+        user_mode_rules: {
+          properties: {
+            size: { min_expertise: "intermediate" },
+            material: { min_expertise: "intermediate" },
+            colour: { min_expertise: "pro" },
+            custom_quantity: { min_expertise: "intermediate" },
+          },
+          option_values: {
+            "Finish:Matte-laminated": { min_quality: "premium", min_budget: "balanced" },
+            "Finish:Gloss-laminated": { min_quality: "premium", min_budget: "balanced" },
+            "Material:400gsm Textured Card": { min_quality: "luxury", min_budget: "flexible" },
+          },
+        },
       },
       options: [
         { title: "Print Sides", values: ["Double-sided", "Single-sided"] },
@@ -393,6 +406,18 @@ export default async function seedSoftwaveData({ container }: { container: any }
         materials: ["350gsm Ivory Board", "E-Flute Corrugated"],
         colours: ["Full Colour CMYK", "Kraft Natural + Black"],
         allow_personalisation: true,
+        user_mode_rules: {
+          properties: {
+            size: { min_expertise: "beginner" },
+            material: { min_expertise: "intermediate" },
+            colour: { min_expertise: "pro" },
+            custom_quantity: { min_expertise: "intermediate" },
+          },
+          option_values: {
+            "Size:Custom Dieline": { min_expertise: "pro", min_budget: "flexible" },
+            "Finish:Spot UV": { min_quality: "luxury", min_budget: "flexible" },
+          },
+        },
       },
       options: [
         { title: "Material", values: ["350gsm Ivory Board", "E-Flute Corrugated"] },
@@ -512,6 +537,30 @@ export default async function seedSoftwaveData({ container }: { container: any }
     logger.info(`Seeded ${productsToCreate.length} Softwave products.`)
   } else {
     logger.info("All Softwave products already seeded.")
+  }
+
+  // 6. Sample Promotion (idempotent)
+  const promotionModuleService = container.resolve(Modules.PROMOTION)
+  const existingWelcomePromo = await promotionModuleService.listPromotions({
+    code: ["WELCOME10"],
+  })
+  if (!existingWelcomePromo.length) {
+    await promotionModuleService.createPromotions([
+      {
+        code: "WELCOME10",
+        type: "standard",
+        status: "active",
+        is_automatic: false,
+        application_method: {
+          type: "percentage",
+          target_type: "items",
+          allocation: "across",
+          value: 10,
+          currency_code: "lkr",
+        },
+      },
+    ])
+    logger.info("Seeded sample promotion WELCOME10 (10% off standard items).")
   }
 
   logger.info("Softwave seeding complete!")
