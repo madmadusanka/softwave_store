@@ -6,6 +6,7 @@ import Header from "../components/Header"
 import WelcomeModal from "../components/WelcomeModal"
 import UserModeModal from "../components/UserModeModal"
 import PwaInstallBanner from "../components/PwaInstallBanner"
+import SeasonalSnow from "../components/SeasonalSnow"
 
 export const viewport: Viewport = {
   themeColor: "#0d3472",
@@ -45,6 +46,7 @@ export default function RootLayout({
         <UserModeProvider>
           <CartProvider>
             <Header />
+            <SeasonalSnow />
             <WelcomeModal />
             <UserModeModal />
             <main>{children}</main>

@@ -1133,6 +1133,42 @@ textarea:focus-visible {
   gap: 16px;
 }
 
+/* December Seasonal Snowfall */
+.seasonal-snow-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+}
+.seasonal-snow-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 22px rgba(13, 52, 114, 0.12);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.seasonal-snow-toggle:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+.seasonal-snow-toggle:not(.active) {
+  color: var(--muted);
+  opacity: 0.82;
+}
+
 /* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
