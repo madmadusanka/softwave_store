@@ -15,6 +15,7 @@ import {
 } from "../../../lib/api"
 import { useCart, type UploadedArtworkFile } from "../../../lib/cart-context"
 import { useUserMode } from "../../../lib/user-mode-context"
+import VisitBookingWidget from "../../../components/VisitBookingWidget"
 import {
   BUDGET_LABELS,
   EXPERTISE_LABELS,
@@ -122,6 +123,7 @@ function ProductConfiguratorContent() {
 
   const [forceShowAll, setForceShowAll] = useState(false)
   const [showAdvancedSpecs, setShowAdvancedSpecs] = useState(false)
+  const [visitModalOpen, setVisitModalOpen] = useState(false)
   const userTouchedArtwork = useRef(false)
 
   useEffect(() => {
@@ -430,6 +432,34 @@ function ProductConfiguratorContent() {
               ))}
             </div>
           )}
+
+          {/* Creative Showroom Visit & Car Pass Card */}
+          <div className="pdp-visit-card">
+            <div className="pdp-visit-head">
+              <span className="badge badge-store">COLOMBO 05 SHOWROOM</span>
+              <span className="badge badge-wa">Free Customer Parking</span>
+            </div>
+            <strong>Want to feel {product.title} samples in person?</strong>
+            <p className="muted" style={{ margin: 0 }}>
+              Book a quick visit to 107D or 184 Havelock Road to inspect paper stocks &amp; finishes—and request a reserved Car Parking Pass before you arrive.
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ flex: "1 1 180px" }}
+                onClick={() => setVisitModalOpen(true)}
+              >
+                Book Visit &amp; Car Pass Here
+              </button>
+              <Link
+                href={`/visit?product=${encodeURIComponent(product.title)}&handle=${encodeURIComponent(product.handle || product.id)}`}
+                className="btn btn-sm"
+              >
+                Full Page &rarr;
+              </Link>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -873,6 +903,50 @@ function ProductConfiguratorContent() {
           </button>
         </div>
       </form>
+
+      {visitModalOpen && (
+        <div
+          className="mode-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pdp-visit-modal-title"
+          onClick={() => setVisitModalOpen(false)}
+        >
+          <div
+            className="mode-modal visit-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mode-modal-header">
+              <div>
+                <span className="eyebrow">COLOMBO 05 SHOWROOM · CAR PASS</span>
+                <h2
+                  id="pdp-visit-modal-title"
+                  style={{ margin: "4px 0 2px", fontSize: 22 }}
+                >
+                  Book Visit &amp; Parking for {product.title}
+                </h2>
+                <p className="muted" style={{ margin: 0 }}>
+                  Pick a date on the calendar, reserve a parking bay, and get your Digital Car Pass without leaving this product.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="mode-close-btn"
+                onClick={() => setVisitModalOpen(false)}
+                aria-label="Close showroom booking"
+              >
+                &times;
+              </button>
+            </div>
+
+            <VisitBookingWidget
+              productTitle={product.title}
+              productHandle={product.handle || product.id}
+              compact
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

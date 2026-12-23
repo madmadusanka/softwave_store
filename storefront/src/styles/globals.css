@@ -825,6 +825,314 @@ textarea:focus-visible {
   flex-shrink: 0;
 }
 
+/* Showroom Visit & Car Parking Pass */
+.visit-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.visit-pass-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wa);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+.pdp-visit-card {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pdp-visit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pdp-visit-card strong {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.visit-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.visit-form-layout,
+.visit-pass-layout {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .visit-form-layout,
+  .visit-pass-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.visit-branch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .visit-branch-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.parking-bay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.parking-bay-card {
+  text-align: left;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(13, 52, 114, 0.3);
+  background: rgba(255, 255, 255, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.parking-bay-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+.parking-bay-card.selected {
+  border-style: solid;
+  border-color: var(--brand);
+  background: rgba(13, 52, 114, 0.1);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.parking-bay-code {
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--brand);
+  letter-spacing: -0.02em;
+}
+.parking-bay-card strong {
+  font-size: 13px;
+  color: var(--text);
+}
+.parking-bay-card span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.visit-vehicle-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .visit-vehicle-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Digital Car Pass Card */
+.car-pass-card {
+  color: #f4f9ff;
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(56, 199, 240, 0.34), transparent 46%),
+    linear-gradient(135deg, #061838, #0d3472 60%, #12499b);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 20px 50px rgba(6, 24, 56, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.car-pass-card.arrived {
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(74, 222, 128, 0.28), transparent 48%),
+    linear-gradient(135deg, #06251b, #0c4a34 60%, #0d3472);
+}
+.car-pass-card .badge-store {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(186, 230, 253, 0.45);
+  color: #e0f2fe;
+}
+.car-pass-card .badge-wa {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(134, 239, 172, 0.5);
+  color: #dcfce7;
+}
+.car-pass-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.car-pass-id {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.car-pass-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+@media (max-width: 560px) {
+  .car-pass-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.car-pass-label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #bae6fd;
+  margin-bottom: 3px;
+}
+.car-pass-plate {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.car-pass-product {
+  font-size: 13px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.car-pass-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.car-pass-countdown {
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #86efac;
+}
+
+/* Interactive Glass Calendar (/visit) */
+.visit-calendar {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 4px 16px rgba(13, 52, 114, 0.05);
+}
+.visit-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.visit-calendar-header strong {
+  font-size: 14px;
+  color: var(--text);
+}
+.visit-cal-nav {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 2px 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+.visit-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.visit-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.visit-cal-empty {
+  height: 36px;
+}
+.visit-cal-day {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.visit-cal-day:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: #ffffff;
+}
+.visit-cal-day.today {
+  border-color: var(--brand-2);
+  color: var(--brand);
+}
+.visit-cal-day.selected {
+  background: linear-gradient(135deg, #0d3472, #144ea3);
+  border-color: var(--brand);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(13, 52, 114, 0.22);
+}
+.visit-cal-day:disabled {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.visit-cal-day.sunday:disabled {
+  color: #b45309;
+  opacity: 0.42;
+}
+.visit-calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.visit-modal {
+  max-width: 720px;
+}
+.visit-stack-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

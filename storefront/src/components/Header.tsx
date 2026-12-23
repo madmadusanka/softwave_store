@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useCart } from "../lib/cart-context"
@@ -10,6 +11,25 @@ export default function Header() {
   const { totalItemsCount } = useCart()
   const { mode, openModal } = useUserMode()
   const pathname = usePathname()
+  const [hasActivePass, setHasActivePass] = useState(false)
+
+  useEffect(() => {
+    const checkPass = () => {
+      try {
+        const raw = localStorage.getItem("softwave_visit_pass_v1")
+        setHasActivePass(Boolean(raw))
+      } catch {
+        setHasActivePass(false)
+      }
+    }
+    checkPass()
+    window.addEventListener("softwave-visit-pass-updated", checkPass)
+    window.addEventListener("storage", checkPass)
+    return () => {
+      window.removeEventListener("softwave-visit-pass-updated", checkPass)
+      window.removeEventListener("storage", checkPass)
+    }
+  }, [])
 
   return (
     <header className="site-header">
@@ -37,6 +57,19 @@ export default function Header() {
             className={pathname === "/promotions" ? "active" : ""}
           >
             Promotions
+          </Link>
+          <Link
+            href="/visit"
+            className={`visit-nav-link ${pathname === "/visit" ? "active" : ""}`}
+          >
+            Visit Store
+            {hasActivePass && (
+              <span
+                className="visit-pass-dot"
+                title="Active Showroom & Car Pass saved"
+                aria-label="Active pass"
+              />
+            )}
           </Link>
           <button
             type="button"

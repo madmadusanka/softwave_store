@@ -65,6 +65,14 @@ export default function RootLayout({
                   </strong>
                   <div>107D, Havelock Road, Colombo 05, Sri Lanka</div>
                   <div>Quickprint Division: 184, Havelock Road, Colombo 05</div>
+                  <div style={{ marginTop: 6 }}>
+                    <a
+                      href="/visit"
+                      style={{ color: "var(--brand)", fontWeight: 600, textDecoration: "underline" }}
+                    >
+                      Book Showroom Visit &amp; Car Parking Pass &rarr;
+                    </a>
+                  </div>
                 </div>
                 <div>
                   <div>WhatsApp / Tel: +94 777 389 522 | +94 11 250 2295</div>
